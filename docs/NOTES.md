@@ -322,10 +322,14 @@ HTML에 정적으로 들어 있다. 왼쪽 칸 맨 앞은 허브로 돌아가는
 - `name`은 허브 제목에서 ` : atah.io`만 뗀 것, `short_name`·`apple-mobile-web-app-title`은
   `PC-98 환세 시리즈`. `background_color`·`theme_color`는 `--bg`와 같은 `#1a1a1a`.
 - 아이콘은 `icons/`에 `icon-192`·`icon-512`(any), `icon-maskable-192`·`icon-maskable-512`,
-  `apple-touch-icon`(180). 140px 도트 원본(투명)을 최근접으로 확대해 `#1a1a1a` 바탕 가운데에 둔다.
+  `apple-touch-icon`(180). 140px 도트 원본(`tools/icons/logo.png`, 투명)을 최근접으로 확대해 `#1a1a1a` 바탕 가운데에 둔다.
   any 512는 3배, maskable 512는 2배(안전 영역 원 안에 들어가는 최대 정수 배율), any 192와
-  apple-touch-icon은 1배. maskable 192는 maskable 512를 축소한 것(1배는 안전 영역을 넘는다).
-- 탭 아이콘은 모든 페이지가 `icons/favicon.png`(투명 140px 원본에 흰 외곽선 4px을 두른 148px. 어두운 탭에서 묻히지 않게)를 쓴다.
+  apple-touch-icon은 1배. maskable 192는 maskable 512를 LANCZOS로 축소한 것(1배는 안전 영역을 넘는다).
+- 원본은 게임 로고를 어두운 바탕에서 묻히지 않게 고친 것이다. 본체 빨강은 4색을 3색으로 줄이고(가장 어두운 색을
+  다음 색에 합침) 한 단계씩 밝혀 `#bb2211`·`#dd3322`·`#ff6644`로 했고(작은 크기에서는 디테일보다 밝기가
+  보이는지를 정한다), 금색은 최고광을 빼 3색으로 줄이고 밝은색이 섞인
+  디더를 밝은 쪽으로 합쳤다. 금색 외곽(바깥·안쪽 구멍 둘레 모두)은 원래보다 1픽셀 두껍다.
+- 탭 아이콘은 모든 페이지가 `icons/favicon.png`(원본을 148px 캔버스 가운데에 두고 정사각형 4px 팽창으로 흰 외곽선을 두른 것. 어두운 탭에서 묻히지 않게)를 쓴다.
 - 설치 링크(`install.js`, 허브 링크 아이콘 줄 아래 `#install-link`)는 `beforeinstallprompt`가 온
   브라우저와 iOS(앱 내 브라우저 제외)에서만 보이고, 홈 화면 앱으로 실행 중이면 숨는다. iOS는 누르면
   `#install-hint` 안내를 펼친다.
