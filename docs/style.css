@@ -288,21 +288,13 @@ button {
 
 .hint { font-size: var(--font-sm); color: var(--text-3); }
 
-#footer .site-version { color: var(--text-3); letter-spacing: 0.05em; }
-
 #footer {
-  font-size: var(--font-sm);
-  color: var(--text-3);
-  text-align: center;
   margin-top: 20px;
   padding-top: 16px;
   width: 640px;
   border-top: 1px solid;
   border-image: linear-gradient(to right, transparent, var(--border), transparent) 1;
 }
-
-#footer a { color: var(--text-2); }
-#footer a:hover { color: var(--text); }
 
 .footer-sep { margin: 0 4px; }
 
