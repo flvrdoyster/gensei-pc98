@@ -29,7 +29,7 @@ WASM 바이너리는 전 게임이 공유하고, JS 로더와 데이터 번들�
 | `audio.js` | 뮤트·오디오 resume (`btn-mute` 자동 연결) |
 | `gamepad.js` | 가상 게임패드 |
 | `play-time.js` | 실제 입력이 있던 플레이 시간을 단계별 이벤트로 보냄 (아래 "분석 이벤트") |
-| `version.js` | 사이트 통합 버전 단일 소스. footer.js가 그린 푸터 마지막 줄(`.footer-credits`)에 `· vX.Y.Z`를 주입한다. 배포 버전은 이 파일의 `VERSION` 한 곳만 고치면 된다 |
+| `version.js` | 사이트 통합 버전 단일 소스. `window.SITE_VERSION`을 정하면 공용 `footer.js`가 푸터 맨 아랫줄(`.site-version`)에 그린다. 배포 버전은 이 파일 한 곳만 고치면 된다 |
 
 ### 색상 토큰 (`style.css` `:root`)
 
