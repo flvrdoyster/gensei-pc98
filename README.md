@@ -4,7 +4,10 @@ Compile이 PC-98로 발매한 환세 시리즈 네 편을 한국어로 옮기고
 
 **▶ 바로 플레이: [pc98.atah.io](https://pc98.atah.io)**
 
-![환세풍광전 플레이 화면](.github/screenshot.png)
+<p>
+  <img src=".github/screenshot-kitan.png" alt="환세희담 전투 화면" width="49%">
+  <img src=".github/screenshot-kaitou.png" alt="환세쾌도전 대화 화면" width="49%">
+</p>
 
 | 타이틀 | 발매 | 플레이 | 읽을거리 |
 |---|---|---|---|
