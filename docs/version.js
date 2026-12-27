@@ -1,1 +1,1 @@
-window.SITE_VERSION = 'v0.9.9';
+window.SITE_VERSION = 'v0.9.10';
