@@ -34,6 +34,110 @@ CI처럼 tty가 아닌 환경이면 이 선택 UI 대신 사용법만 출력하�
 
 ---
 
+## 처음부터 빌드하기
+
+프로젝트 루트에서 실행하고, **원본 일본어 디스크 이미지**가 필요하다. 폴더는 다음과 같이 쓴다.
+
+| 폴더 | 내용 |
+|---|---|
+| `original/<title>/` | 원본 디스크에서 추출한 파일. 저장소에 없으므로 직접 준비 |
+| `translation/<title>/translation.json` | JP·KR 쌍과 오프셋. 파서가 만들고 에디터가 읽고 씀 |
+| `build/<title>/` | 인서터 출력. 저장소에 없음 |
+| `emulator/`, `docs/` | 웹 에뮬레이터와 그 배포용 사본 |
+
+순서는 `파서 → 에디터 → 인서터(build/) → 번들(emulator/) → 배포(docs/)`이다. 번역은 이미 들어 있으므로
+빌드만 하려면 의존 패키지 설치, 원본 추출, 재삽입만 하면 된다.
+
+### 의존 패키지 설치
+
+그래픽 코덱·컨테이너는 [compile-gfx](https://github.com/flvrdoyster/compile-gfx)에 모아 두고
+이 저장소는 그걸 가져다 쓴다 (LZ 압축/해제, 타일시트 디코딩, 청크 테이블 파싱).
+
+```bash
+pip install git+https://github.com/flvrdoyster/compile-gfx
+pip install Pillow      # 포물장 인서터가 DISK_C 그래픽 재삽입에 사용
+```
+
+`Pillow`는 포물장(`torimono_inserter.py`)에만 필요하다 — DISK_C의 베이크드 텍스트 이미지를
+PNG로 다시 넣는 경로에서 쓴다. 다른 타이틀만 다룬다면 없어도 된다.
+
+> ⚠ 이 한글화는 한글 글리프를 새로 그려 넣은 전용 폰트 이미지(`emulator/bios/font.bmp`,
+> 도깨비DNR고딕 Regular)를 함께 사용해야 정상적으로 보인다. 디스크 이미지만 패치하고 원본
+> 폰트 그대로 두면 한글이 깨지거나 안 보인다.
+
+### 원본 파일 추출 (최초 1회)
+
+파서·에디터·인서터는 `original/<title>/`에 이미 **개별 파일로 추출된 상태**를 전제.
+
+```bash
+# 디스크 이미지(FDI/HDI) 안의 파일 목록 확인
+python3 tools/pc98disk.py ls <원본이미지.hdi>
+
+# 필요한 파일을 하나씩 추출 (일괄 추출 명령 없음 — ls 결과를 보고 반복)
+python3 tools/pc98disk.py get <원본이미지.hdi> DISK_B.DAT original/torimono/DISK_B.DAT
+python3 tools/pc98disk.py get <원본이미지.hdi> DISK_C.DAT original/torimono/DISK_C.DAT
+# ...
+```
+
+타이틀별로 필요한 정확한 파일 목록·디스크 매수·이미지 포맷(FDI/HDI)은 각 기술 노트의 "파일 구성" 절 참조 — [`HUKYOU.md`](HUKYOU.md) · [`KAITOU.md`](KAITOU.md) · [`KITAN.md`](KITAN.md) · [`TORIMONO.md`](TORIMONO.md).
+
+### 번역 재삽입
+
+인서터는 재삽입한 파일들을 `build/<title>/`에 놓는 것과 별개로, 그 자리에서 바로 부팅 가능한
+완성된 디스크 이미지도 만들어준다. 이를 위해 아래 이름 그대로 **자신이 준비한 원본 디스크 이미지의
+사본**을 미리 두어야 한다 (파일명이 다르면 인식하지 못함):
+
+| 타이틀 | 준비할 파일 | 비고 |
+|---|---|---|
+| 풍광전 | `emulator/rom/hukyou_kr.fdi` | 부팅 FDI 1장 |
+| 쾌도전 | `emulator/rom/kaitou_kr.fdi` | 부팅 FDI 1장 |
+| 희담 | `emulator/rom/kitan-system.fdi`<br>`emulator/rom/kitan-data.fdi`<br>`emulator/rom/kitan-demo.fdi` | 시스템·데이터·데모 FDI 3장 |
+| 포물장 | `emulator/rom/torimono_kr.hdi` | 부팅 HDI 1장 |
+
+```bash
+# 재삽입 (추출해 둔 original/<title>/ 대상으로 바로 실행)
+python3 tools/hukyou_inserter.py original/hukyou          # 풍광전 → build/hukyou/hukyou_kr.fdi
+python3 tools/kaitou_inserter.py  original/kaitou         # 쾌도전 → build/kaitou/kaitou_kr.fdi
+python3 tools/kitan_inserter.py  original/kitan/data      # 희담 본편 → build/kitan/kitan-{system,data}.fdi
+python3 tools/kitan_demo_inserter.py original/kitan/data  # 희담 오프닝 → build/kitan-demo/kitan-demo.fdi
+python3 tools/torimono_inserter.py original/torimono      # 포물장 → build/torimono/torimono_kr.hdi
+```
+
+`build/<title>/` 안에 생성된 이미지를 실기나 다른 PC-98 에뮬레이터에서 바로 사용.
+
+### 디스크 이미지 없이 패치 파일만 얻기
+
+`emulator/rom/`에 이미지를 준비하지 않았거나 다른 이미지에 직접 적용하고 싶다면 `--no-fdi`로
+디스크 이미지 생성을 끄고, `build/<title>/`에 나온 개별 파일을 원본 이미지 복사본에 직접 얹는다.
+
+```bash
+python3 tools/hukyou_inserter.py original/hukyou --no-fdi
+python3 tools/kaitou_inserter.py  original/kaitou --no-fdi
+python3 tools/kitan_inserter.py  original/kitan/data --no-fdi
+python3 tools/kitan_demo_inserter.py original/kitan/data --no-fdi
+python3 tools/torimono_inserter.py original/torimono --no-fdi
+# build/<title>/ 에 패치된 CMD/DAT 파일만 생성 (디스크 이미지는 안 만듦)
+
+cp <원본이미지.hdi> <패치이미지.hdi>   # 원본은 보존 권장
+python3 tools/pc98disk.py add <패치이미지.hdi> build/torimono/DISK_B.DAT
+python3 tools/pc98disk.py add <패치이미지.hdi> build/torimono/DISK_C.DAT
+# ... build/<title>/ 안의 파일마다 반복 (희담은 GS.OVL·CMD류는 시스템 이미지, PARTY7.CMD는 데이터 이미지)
+```
+
+### 텍스트를 다시 추출하기
+
+파서는 `translation/<title>/translation.json`을 **덮어쓴다**. 저장소에 들어 있는 번역이 사라지므로, 번역을 처음부터
+새로 할 때만 실행한다.
+
+```bash
+python3 tools/hukyou_parser.py original/hukyou        # 풍광전
+python3 tools/kaitou_parser.py original/kaitou        # 쾌도전
+python3 tools/kitan_parser.py  original/kitan/data    # 희담
+python3 tools/torimono_parser.py original/torimono    # 포물장
+```
+
+---
+
 ## 반각 한글 (halfwidth Korean)
 
 PC-98 게임 화면의 좁은 슬롯(적 이름, 아이템명 일부 등)은 일반 전각 문자 폭이 안 들어가서,

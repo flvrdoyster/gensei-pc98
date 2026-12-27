@@ -1,180 +1,53 @@
 # PC-98 환세 시리즈 한글화
 
+Compile이 PC-98로 발매한 환세 시리즈 네 편을 한국어로 옮기고, 설치 없이 브라우저에서 플레이할 수 있게 만든 프로젝트입니다.
+
 **▶ 바로 플레이: [pc98.atah.io](https://pc98.atah.io)**
 
-## 개요
+![환세풍광전 플레이 화면](.github/screenshot.png)
 
-Compile이 PC-98로 발매한 환세 시리즈를 한국어로 번역하는 프로젝트.  
-텍스트 추출 툴·재삽입 툴·번역 에디터 및 웹 에뮬레이터를 포함.
+| 타이틀 | 발매 | 플레이 | 읽을거리 |
+|---|---|---|---|
+| 환세풍광전 (幻世風狂伝) | 1994 | [시작](https://pc98.atah.io/hukyou.html) | [소개](https://oysterbay.tistory.com/44) · [공략](https://oysterbay.tistory.com/103) |
+| 환세희담 (幻世喜譚) | 1995 | [시작](https://pc98.atah.io/kitan.html) | [소개](https://oysterbay.tistory.com/135) · [공략](https://oysterbay.tistory.com/100) |
+| 환세쾌도전 (幻世快盗伝) | 1995 | [시작](https://pc98.atah.io/kaitou.html) | [소개](https://oysterbay.tistory.com/98) · [공략](https://oysterbay.tistory.com/131) |
+| 환세포물장 (幻世捕物帳) | 1996 | [시작](https://pc98.atah.io/torimono.html) | [소개](https://oysterbay.tistory.com/55) · [공략](https://oysterbay.tistory.com/53) |
 
-| 타이틀 | 폴더 | 상태 |
-|--------|------|------|
-| 환세풍광전 (幻世風狂伝, 1994) | `hukyou` | 완료 |
-| 환세희담 (幻世喜譚, 1995) | `kitan` | 완료 |
-| 환세쾌도전 (幻世快盗伝, 1995) | `kaitou` | 완료 |
-| 환세포물장 (幻世捕物帳, 1996) | `torimono` | 완료 |
+## 플레이 안내
 
-### 구성
+- **조작**: 화면을 클릭한 뒤 방향키로 이동하고, `Enter`나 `Space`로 결정, `ESC`나 `Shift`로 취소합니다. 휴대폰에서는 화면에 게임패드가 나타납니다.
+- **세이브**: 게임 안에서 세이브하면 브라우저에 자동으로 보관되고, 다음에 열 때 이어집니다. 새 번역이 배포되어도 세이브는 유지됩니다. 기기나 브라우저를 바꾸면 이어지지 않고, 브라우저 데이터를 지우면 세이브도 사라집니다.
+- **홈 화면에 추가**: 지원하는 브라우저에서는 첫 화면 아래의 `홈 화면에 추가`로 앱처럼 설치할 수 있습니다.
 
-+ **`tools/`** — 한글화 도구 모음.  
-`compile_lz.py`(Shift-JIS 유틸 + compile-gfx LZ 위임) · `compile_script.py` · `pc98disk.py`는 공통 라이브러리. 나머지는 타이틀별 파서·인서터와 공용 웹 에디터(`editor.py`).  
-그래픽 **추출** 쪽 코덱·컨테이너는 [compile-gfx](https://github.com/flvrdoyster/compile-gfx)에 있고, 여기엔 재삽입·번역 관련 로직만 둔다.
-+ **`original/`** — 원본 디스크에서 추출한 파일. 타이틀별 서브디렉토리로 구분 (저장소에는 없음, 로컬에 직접 준비 필요).
-+ **`translation/`** — 번역 데이터. 파서가 생성하고 에디터가 읽고 쓰는 `translation.json`이 타이틀별로 있음. JP·KR 쌍 + 오프셋 정보를 담음.  
-`translation/review/`에는 타이틀별 번역 검토 리포트(장면 문맥 포함)와 기준표(`CHECKLIST.md`), 기계 검사 목록(`auto/`), GUIDE 쟁점 정리(`guide.md`)가 있음. 에디터의 `검토` 패널에서 지적 목록을 보며 해당 줄로 이동할 수 있음.
-+ **`emulator/`** — 웹 에뮬레이터. NP2kai + Emscripten SDL2 빌드.  
-타이틀별 HTML 페이지 + JS/데이터 번들로 구성.  
-`docs/`는 GitHub Pages 서빙용으로 `emulator/`를 그대로 복사한 것으로, `https://pc98.atah.io`에 배포됨.
-+ **`build/`** — 인서터 출력 디렉토리. 패치된 파일이 여기에 생성.
+오역이나 오류를 발견하면 [Issue](https://github.com/flvrdoyster/gensei-pc98/issues)로 알려 주세요.
 
-### 작업 흐름
+## 번역 지침
 
-```
-파서 → translation.json 생성
-         ↓
-      에디터 (번역 입력 · 저장)
-         ↓
-      인서터 → build/ 폴더에 패치 파일 생성
-         ↓
-      번들 생성 → emulator/ 폴더의 번들을 갱신
-         ↓
-      웹 에뮬레이터 또는 로컬 에뮬레이터로 확인
-         ↓
-      docs/ 배포 (tools/deploy-docs.sh)
-```
+**[환세 시리즈 한글화 번역 지침 →](translation/GUIDE.md)**
 
-에디터는 번역 입력부터 재삽입·번들 생성까지 GUI로 처리할 수 있는 통합 도구.  
-`python3 tools/editor.py dashboard`로 4타이틀의 빌드·번들·배포를 한 화면에서 다룰 수도 있다.  
-각 툴은 독립적인 Python 스크립트로도 사용 가능.
+네 편을 한 시리즈로 읽히게 하려고 세운 기준입니다. 원문의 글자수를 넘을 수 없다는 제약 안에서 뜻과 말투를 어떻게 살릴지 정리했습니다.
 
----
+- **번역 원칙**: 직역과 의역의 기준, 줄 나누기, 존댓말과 반말
+- **공통 표현**: 기술·아이템·적 이름 짓는 법, 호칭, 의성어, 되풀이되는 표현
+- **인물과 말투**: 시리즈 주연과 타이틀별 등장인물의 말투
+- **고유명사**: 시리즈 공통 지명과 타이틀별 이름 표기
 
-## 사용법
+번역을 고치거나 제안할 때는 이 지침을 먼저 봐 주세요.
 
-프로젝트 루트(`gensei-pc98/`)에서 실행. 아래 두 경로 모두 **원본 일본어 디스크 이미지** 필요.
+## 직접 빌드하기
 
-### 사전 준비: 의존 패키지 설치
+번역 데이터와 도구가 모두 들어 있어, 원본 디스크 이미지가 있으면 직접 빌드할 수 있습니다. 준비물과 절차는 [도구 노트의 "처음부터 빌드하기"](tools/NOTES.md#처음부터-빌드하기)에 있습니다.
 
-그래픽 코덱·컨테이너는 [compile-gfx](https://github.com/flvrdoyster/compile-gfx)에 모아 두고
-이 저장소는 그걸 가져다 쓴다 (LZ 압축/해제, 타일시트 디코딩, 청크 테이블 파싱).
+## 그 밖의 문서
 
-```bash
-pip install git+https://github.com/flvrdoyster/compile-gfx
-pip install Pillow      # 포물장 인서터가 DISK_C 그래픽 재삽입에 사용
-```
-
-`Pillow`는 포물장(`torimono_inserter.py`)에만 필요하다 — DISK_C의 베이크드 텍스트 이미지를
-PNG로 다시 넣는 경로에서 쓴다. 다른 타이틀만 다룬다면 없어도 된다.
-
-> ⚠ 이 한글화는 한글 글리프를 새로 그려 넣은 전용 폰트 이미지(`emulator/bios/font.bmp`,
-> 도깨비DNR고딕 Regular)를 함께 사용해야 정상적으로 보인다. 디스크 이미지만 패치하고 원본
-> 폰트 그대로 두면 한글이 깨지거나 안 보인다.
-
-### 0. 원본 디스크 이미지에서 파일 추출 (공통, 최초 1회)
-
-파서·에디터·인서터는 `original/<title>/`에 이미 **개별 파일로 추출된 상태**를 전제.
-
-```bash
-# 디스크 이미지(FDI/HDI) 안의 파일 목록 확인
-python3 tools/pc98disk.py ls <원본이미지.hdi>
-
-# 필요한 파일을 하나씩 추출 (일괄 추출 명령 없음 — ls 결과를 보고 반복)
-python3 tools/pc98disk.py get <원본이미지.hdi> DISK_B.DAT original/torimono/DISK_B.DAT
-python3 tools/pc98disk.py get <원본이미지.hdi> DISK_C.DAT original/torimono/DISK_C.DAT
-# ...
-```
-
-타이틀별로 필요한 정확한 파일 목록·디스크 매수·이미지 포맷(FDI/HDI)은 각 기술 노트의 "파일 구성" 절 참조 — [`tools/HUKYOU.md`](tools/HUKYOU.md) · [`tools/KAITOU.md`](tools/KAITOU.md) · [`tools/KITAN.md`](tools/KITAN.md) · [`tools/TORIMONO.md`](tools/TORIMONO.md).
-
----
-
-### A. 저장소의 번역 결과를 이미지에 적용하기
-
-`translation/<title>/translation.json`은 이미 번역 완료 상태(위 표 참조). 직접 번역 없이 재삽입만 실행.
-
-인서터는 재삽입한 파일들을 `build/<title>/`에 놓는 것과 별개로, 그 자리에서 바로 부팅 가능한
-완성된 디스크 이미지도 만들어준다. 이를 위해 아래 이름 그대로 **자신이 준비한 원본 디스크 이미지의
-사본**을 미리 두어야 한다 (파일명이 다르면 인식하지 못함):
-
-| 타이틀 | 준비할 파일 | 비고 |
-|---|---|---|
-| 풍광전 | `emulator/rom/hukyou_kr.fdi` | 부팅 FDI 1장 |
-| 쾌도전 | `emulator/rom/kaitou_kr.fdi` | 부팅 FDI 1장 |
-| 희담 | `emulator/rom/kitan-system.fdi`<br>`emulator/rom/kitan-data.fdi`<br>`emulator/rom/kitan-demo.fdi` | 시스템·데이터·데모 FDI 3장 |
-| 포물장 | `emulator/rom/torimono_kr.hdi` | 부팅 HDI 1장 |
-
-```bash
-# 재삽입 (0단계에서 채운 original/<title>/ 대상으로 바로 실행)
-python3 tools/hukyou_inserter.py original/hukyou          # 풍광전 → build/hukyou/hukyou_kr.fdi
-python3 tools/kaitou_inserter.py  original/kaitou         # 쾌도전 → build/kaitou/kaitou_kr.fdi
-python3 tools/kitan_inserter.py  original/kitan/data      # 희담 본편 → build/kitan/kitan-{system,data}.fdi
-python3 tools/kitan_demo_inserter.py original/kitan/data  # 희담 오프닝 → build/kitan-demo/kitan-demo.fdi
-python3 tools/torimono_inserter.py original/torimono      # 포물장 → build/torimono/torimono_kr.hdi
-```
-
-`build/<title>/` 안에 생성된 이미지를 실기나 다른 PC-98 에뮬레이터에서 바로 사용.
-
-#### 디스크 이미지 없이 패치 파일만 얻기
-
-`emulator/rom/`에 이미지를 준비하지 않았거나 다른 이미지에 직접 적용하고 싶다면 `--no-fdi`로
-디스크 이미지 생성을 끄고, `build/<title>/`에 나온 개별 파일을 원본 이미지 복사본에 직접 얹는다.
-
-```bash
-python3 tools/hukyou_inserter.py original/hukyou --no-fdi
-python3 tools/kaitou_inserter.py  original/kaitou --no-fdi
-python3 tools/kitan_inserter.py  original/kitan/data --no-fdi
-python3 tools/kitan_demo_inserter.py original/kitan/data --no-fdi
-python3 tools/torimono_inserter.py original/torimono --no-fdi
-# build/<title>/ 에 패치된 CMD/DAT 파일만 생성 (디스크 이미지는 안 만듦)
-
-cp <원본이미지.hdi> <패치이미지.hdi>   # 원본은 보존 권장
-python3 tools/pc98disk.py add <패치이미지.hdi> build/torimono/DISK_B.DAT
-python3 tools/pc98disk.py add <패치이미지.hdi> build/torimono/DISK_C.DAT
-# ... build/<title>/ 안의 파일마다 반복 (희담은 GS.OVL·CMD류는 시스템 이미지, PARTY7.CMD는 데이터 이미지)
-```
-
----
-
-### B. 처음부터 번역 작업 직접 해보기
-
-```bash
-# 1. 텍스트 추출 
-python3 tools/hukyou_parser.py original/hukyou        # 풍광전
-python3 tools/kaitou_parser.py original/kaitou        # 쾌도전
-python3 tools/kitan_parser.py  original/kitan/data    # 희담
-python3 tools/torimono_parser.py original/torimono    # 포물장
-# 추출 결과는 translation/<title>/translation.json 으로 생성 (기존 파일을 덮어씀 — 주의)
-
-# 2. 번역 에디터 → http://localhost:8182
-python3 tools/editor.py hukyou                        # 풍광전
-python3 tools/editor.py kaitou                        # 쾌도전
-python3 tools/editor.py kitan                         # 희담
-python3 tools/editor.py torimono                      # 포물장
-```
-
-3단계 재삽입은 [A절](#a-저장소의-번역-결과를-이미지에-적용하기)의 명령어와 완전히 같다
-(`emulator/rom/` 준비 여부에 따라 `--no-fdi` 여부만 그때그때 결정).
-
-```bash
-# 4. 번역 검수 lint (미번역·잘림·깨진문자·일관성 — 4타이틀 공통, offset 정합은 쾌도전만)
-python3 tools/lint.py kaitou        # 요약 (-v 상세)
-
-# 5. 로컬 에뮬레이터 확인 → http://localhost:9801 (브라우저 자동 실행)
-python3 tools/serve_emulator.py
-```
-
----
-
-## 기술 노트
-
-역공학 분석 및 구현 상세:
-
-- [`tools/HUKYOU.md`](tools/HUKYOU.md) — 풍광전
-- [`tools/KAITOU.md`](tools/KAITOU.md) — 쾌도전
-- [`tools/KITAN.md`](tools/KITAN.md) — 희담
-- [`tools/TORIMONO.md`](tools/TORIMONO.md) — 포물장
-- [`tools/NOTES.md`](tools/NOTES.md) — 한글화 도구
-- [`emulator/NOTES.md`](emulator/NOTES.md) — 에뮬레이터
+- [패치 노트](CHANGELOG.md): 버전별 변경 내용
+- [도구 노트](tools/NOTES.md): 빌드 절차, 번역 에디터와 공통 도구
+- [웹 에뮬레이터 노트](emulator/NOTES.md): 구조, 세이브, 모바일 대응
+- 타이틀별 기술 노트: 파일 구성과 역공학 기록
+  - [환세풍광전](tools/HUKYOU.md)
+  - [환세희담](tools/KITAN.md)
+  - [환세쾌도전](tools/KAITOU.md)
+  - [환세포물장](tools/TORIMONO.md)
 
 ---
 
