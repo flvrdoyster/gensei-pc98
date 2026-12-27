@@ -70,6 +70,7 @@
   <script src="icons.js"></script>
   <script src="audio.js"></script>
   <script src="gamepad.js"></script>
+  <script src="save-migrate.js"></script>
   <script src="debug.js"></script>
   <script src="feedback.js"></script>
   <script src="play-time.js"></script>
@@ -82,16 +83,11 @@
     // 번들 내 np2kai.cfg 에 HDD1FILE 을 주입해 SASI HDD 로 마운트한다 (preRun).
     const DISK    = '/rom/torimono_kr.hdi';
     const CFG     = '/emulator/np2kai/np2kai.cfg';
-    const IDB_NAME  = 'gensei-saves';
-    const IDB_STORE = 'disks';
     const IDB_KEY   = 'torimono_kr.hdi';
-    const POLL_MS   = 10000;
 
     // Toast messages
     const MSG = {
       SAVE_RESTORED:  '세이브 데이터를 복원했습니다.',
-      SAVE_SAVED:     '세이브 데이터가 저장되었습니다.',
-      DISK_TIMEOUT:   '디스크 마운트에 실패해 원본으로 시작합니다.',
       JS_LOAD_FAIL:   '에뮬레이터를 불러오지 못했습니다.',
       FULLSCREEN_ESC: 'ESC를 길게 눌러 전체화면을 해제합니다.',
     };
@@ -115,70 +111,12 @@
       toastTimer = setTimeout(() => toast.classList.remove('visible'), duration);
     }
 
-    // IndexedDB helpers
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = e => e.target.result.createObjectStore(IDB_STORE);
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror   = e => reject(e.target.error);
-      });
-    }
-
-    function idbGet(db, key) {
-      return new Promise((resolve, reject) => {
-        const req = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(key);
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror   = e => reject(e.target.error);
-      });
-    }
-
-    function idbPut(db, key, value) {
-      return new Promise((resolve, reject) => {
-        const tx  = db.transaction(IDB_STORE, 'readwrite');
-        const req = tx.objectStore(IDB_STORE).put(value, key);
-        req.onsuccess = () => resolve();
-        req.onerror   = e => reject(e.target.error);
-      });
-    }
-
-    // 체크섬 (변경 감지용)
-    function checksum(arr) {
-      let s = 0;
-      for (let i = 0; i < arr.length; i++) s = (s + arr[i]) >>> 0;
-      return s;
-    }
-
-    let db = null;
-    let lastChecksum = null;
-    let pollTimer = null;
-    let savedOnce = false;     // save_created 이벤트 세션당 1회 가드
-
-    async function saveDisk() {
-      if (!db) return;
-      try {
-        const data = Module.FS.readFile(DISK);
-        const csum = checksum(data);
-        if (csum === lastChecksum) return;
-        await idbPut(db, IDB_KEY, data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
-        lastChecksum = csum;
-        log('[save] 세이브 동기화 완료');
-        showToast(MSG.SAVE_SAVED);
-        if (!savedOnce) {
-          savedOnce = true;
-          track('save_created');
-          if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-        }
-      } catch (e) {
-        log('[save] 오류: ' + e);
-      }
-    }
-
-    function startPolling() {
-      pollTimer = setInterval(saveDisk, POLL_MS);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDisk(); });
-      window.addEventListener('pagehide', saveDisk);
-    }
+    const store = SaveMigrate.create({
+      disks: [DISK],
+      log: log,
+      toast: showToast,
+      onFirstSave: () => track('save_created'),
+    });
 
     document.getElementById('btn-start').addEventListener('click', function() {
       overlay.classList.add('hidden');
@@ -206,54 +144,28 @@
     });
 
     async function startEmulator() {
-      db = await openDB().catch(e => { log('[idb] 오류: ' + e); return null; });
-
-      // IDB에서 저장된 디스크 복원
-      let savedDisk = null;
-      if (db) {
-        savedDisk = await idbGet(db, IDB_KEY).catch(() => null);
-        if (savedDisk) log('[save] 저장된 세이브 데이터 발견');
-      }
+      await store.load();
 
       window.Module = {
         canvas: canvas,
         arguments: [],
 
         preRun: [function() {
-          Module.addRunDependency('disk-setup');
-          var attempts = 0;
-          function trySetup() {
-            try {
-              Module.FS.stat(DISK);
-              Module.FS.chmod(DISK, 0o666);
-              if (savedDisk) {
-                Module.FS.writeFile(DISK, new Uint8Array(savedDisk));
-              }
-              // np2kai.cfg 에 HDD1FILE 주입 (이 페이지의 번들 FS 안에서만 — 공유 원본 cfg 무영향)
-              var cfg = new TextDecoder().decode(Module.FS.readFile(CFG));
-              if (!/^HDD1FILE/m.test(cfg)) {
-                cfg += 'HDD1FILE = ' + DISK + '\n';
-                Module.FS.writeFile(CFG, new TextEncoder().encode(cfg));
-              }
-              Module.removeRunDependency('disk-setup');
-            } catch(e) {
-              if (++attempts < 200) {
-                setTimeout(trySetup, 10);
-              } else {
-                log(MSG.DISK_TIMEOUT);
-                Module.removeRunDependency('disk-setup');
-              }
+          store.prepare(function() {
+            // np2kai.cfg 에 HDD1FILE 주입 (이 페이지의 번들 FS 안에서만 — 공유 원본 cfg 무영향)
+            var cfg = new TextDecoder().decode(Module.FS.readFile(CFG));
+            if (!/^HDD1FILE/m.test(cfg)) {
+              cfg += 'HDD1FILE = ' + DISK + '\n';
+              Module.FS.writeFile(CFG, new TextEncoder().encode(cfg));
             }
-          }
-          setTimeout(trySetup, 0);
+          });
         }],
 
         postRun: [function() {
           document.title = '환세포물장 : atah.io';
-          lastChecksum = checksum(Module.FS.readFile(DISK));
-          startPolling();
-          showToast(savedDisk ? MSG.SAVE_RESTORED : '에뮬레이터를 불러왔습니다.');
-          if (savedDisk) track('save_restored');
+          const state = store.start();
+          if (state !== 'blocked') showToast(state === 'restored' ? MSG.SAVE_RESTORED : '에뮬레이터를 불러왔습니다.');
+          if (state === 'restored') track('save_restored');
         }],
 
         print:    t => log('[out] ' + t),

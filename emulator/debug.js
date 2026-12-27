@@ -26,9 +26,9 @@
   function idbPut(db, key, value) {
     return new Promise(function (resolve, reject) {
       var tx  = db.transaction(IDB_STORE, 'readwrite');
-      var req = tx.objectStore(IDB_STORE).put(value, key);
-      req.onsuccess = function () { resolve(); };
-      req.onerror   = function () { reject(req.error); };
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = function () { resolve(); };
+      tx.onabort = tx.onerror = function () { reject(tx.error); };
     });
   }
 
@@ -102,8 +102,8 @@
       return;
     }
     keys.forEach(function (key) {
+      var row = document.createElement('div');
       idbGet(db, key).then(function (buf) {
-        var row = document.createElement('div');
         row.className = 'dbg-row';
         var label = document.createElement('span');
         label.className = 'dbg-key' + (buf ? '' : ' dbg-empty');
@@ -127,8 +127,33 @@
         row.appendChild(exp);
         row.appendChild(del);
         listEl.appendChild(row);
+        return idbGet(db, SaveMigrate.backupKey(key));
+      }).then(function (backup) {
+        if (backup) row.after(backupRow(key, backup));
       });
     });
+  }
+
+  function backupRow(key, backup) {
+    var row = document.createElement('div');
+    row.className = 'dbg-row';
+    var label = document.createElement('span');
+    label.className = 'dbg-key';
+    label.textContent = '백업: ' + key;
+    row.appendChild(label);
+    row.appendChild(makeBtn('백업 받기', function () {
+      download(SaveMigrate.backupKey(key), backup);
+      setMsg(key + ' 백업 내보냄');
+    }));
+    row.appendChild(makeBtn('백업 복원', function () {
+      if (!confirm('지금 저장된 세이브를 지우고 백업으로 되돌립니다. 계속할까요?')) return;
+      SaveMigrate.stop();
+      idbPut(db, key, backup).then(function () {
+        setMsg(key + ' 백업 복원됨 — 새로고침하세요');
+        refreshKeys();
+      }).catch(function (err) { setMsg('실패: ' + err); });
+    }, '백업으로 되돌림(지금 세이브는 사라짐)'));
+    return row;
   }
 
   function pickFile(key) {

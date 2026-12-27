@@ -75,6 +75,7 @@
   <script src="icons.js"></script>
   <script src="audio.js"></script>
   <script src="gamepad.js"></script>
+  <script src="save-migrate.js"></script>
   <script src="debug.js"></script>
   <script src="feedback.js"></script>
   <script src="play-time.js"></script>
@@ -84,20 +85,11 @@
     function track(name) { (window.dataLayer = window.dataLayer || []).push({ event: name, game: window.GAME }); }
     const DISKS = ['/rom/kitan-system.fdi', '/rom/kitan-data.fdi'];
 
-    const IDB_NAME  = 'gensei-saves';
-    const IDB_STORE = 'disks';
-    const POLL_MS   = 10000;
-
     const MSG = {
       SAVE_RESTORED: '세이브 데이터를 복원했습니다.',
-      SAVE_SAVED:    '세이브 데이터가 저장되었습니다.',
-      DISK_TIMEOUT:  '디스크 마운트에 실패해 원본으로 시작합니다.',
       JS_LOAD_FAIL:  '에뮬레이터를 불러오지 못했습니다.',
       FULLSCREEN_ESC: 'ESC를 길게 눌러 전체화면을 해제합니다.',
     };
-
-    // 디스크 경로 → IDB 키 (파일명)
-    const diskKey = path => path.split('/').pop();
 
     const canvas  = document.getElementById('canvas');
     const overlay = document.getElementById('overlay');
@@ -118,75 +110,12 @@
       toastTimer = setTimeout(() => toast.classList.remove('visible'), duration);
     }
 
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = e => e.target.result.createObjectStore(IDB_STORE);
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror   = e => reject(e.target.error);
-      });
-    }
-
-    function idbGet(db, key) {
-      return new Promise((resolve, reject) => {
-        const req = db.transaction(IDB_STORE).objectStore(IDB_STORE).get(key);
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror   = e => reject(e.target.error);
-      });
-    }
-
-    function idbPut(db, key, value) {
-      return new Promise((resolve, reject) => {
-        const tx  = db.transaction(IDB_STORE, 'readwrite');
-        const req = tx.objectStore(IDB_STORE).put(value, key);
-        req.onsuccess = () => resolve();
-        req.onerror   = e => reject(e.target.error);
-      });
-    }
-
-    // 체크섬 (변경 감지용)
-    function checksum(arr) {
-      let s = 0;
-      for (let i = 0; i < arr.length; i++) s = (s + arr[i]) >>> 0;
-      return s;
-    }
-
-    let db = null;
-    const lastChecksum = {};   // 디스크 경로별 마지막 체크섬
-    let pollTimer = null;
-    let savedOnce = false;     // save_created 이벤트 세션당 1회 가드
-
-    // 변경된 디스크만 IDB에 저장
-    async function saveDisks() {
-      if (!db) return;
-      let saved = false;
-      for (const disk of DISKS) {
-        try {
-          const data = Module.FS.readFile(disk);
-          const csum = checksum(data);
-          if (csum === lastChecksum[disk]) continue;
-          await idbPut(db, diskKey(disk),
-            data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
-          lastChecksum[disk] = csum;
-          log('[save] ' + diskKey(disk) + ' 동기화');
-          saved = true;
-          if (!savedOnce) {
-            savedOnce = true;
-            track('save_created');
-            if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-          }
-        } catch (e) {
-          log('[save] 오류(' + diskKey(disk) + '): ' + e);
-        }
-      }
-      if (saved) showToast(MSG.SAVE_SAVED);
-    }
-
-    function startPolling() {
-      pollTimer = setInterval(saveDisks, POLL_MS);
-      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDisks(); });
-      window.addEventListener('pagehide', saveDisks);
-    }
+    const store = SaveMigrate.create({
+      disks: DISKS,
+      log: log,
+      toast: showToast,
+      onFirstSave: () => track('save_created'),
+    });
 
     document.getElementById('btn-fullscreen').addEventListener('click', async () => {
       const wrap = document.getElementById('canvas-wrap');
@@ -222,50 +151,19 @@
     });
 
     async function startEmulator() {
-      db = await openDB().catch(e => { log('[idb] 오류: ' + e); return null; });
-
-      // IDB에서 저장된 디스크 복원 데이터 로드
-      const saved = {};
-      if (db) {
-        for (const disk of DISKS) {
-          const d = await idbGet(db, diskKey(disk)).catch(() => null);
-          if (d) { saved[disk] = d; log('[save] ' + diskKey(disk) + ' 세이브 발견'); }
-        }
-      }
+      await store.load();
 
       window.Module = {
         canvas: canvas,
-        arguments: DISKS,
+        arguments: DISKS.slice(),
 
-        preRun: [function() {
-          Module.addRunDependency('disk-setup');
-          var attempts = 0;
-          function trySetup() {
-            try {
-              DISKS.forEach(d => {
-                Module.FS.stat(d); Module.FS.chmod(d, 0o666);
-                if (saved[d]) Module.FS.writeFile(d, new Uint8Array(saved[d]));
-              });
-              Module.removeRunDependency('disk-setup');
-            } catch(e) {
-              if (++attempts < 200) {
-                setTimeout(trySetup, 10);
-              } else {
-                log(MSG.DISK_TIMEOUT);
-                Module.removeRunDependency('disk-setup');
-              }
-            }
-          }
-          setTimeout(trySetup, 0);
-        }],
+        preRun: [() => store.prepare()],
 
         postRun: [function() {
           document.title = '환세희담 : atah.io';
-          DISKS.forEach(d => { try { lastChecksum[d] = checksum(Module.FS.readFile(d)); } catch(e){} });
-          startPolling();
-          var restored = Object.keys(saved).length > 0;
-          showToast(restored ? MSG.SAVE_RESTORED : '에뮬레이터를 불러왔습니다.');
-          if (restored) track('save_restored');
+          const state = store.start();
+          if (state !== 'blocked') showToast(state === 'restored' ? MSG.SAVE_RESTORED : '에뮬레이터를 불러왔습니다.');
+          if (state === 'restored') track('save_restored');
         }],
 
         print:    t => log('[out] ' + t),
