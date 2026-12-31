@@ -117,6 +117,7 @@
     if (collapseBtn) {
       collapseBtn.addEventListener('click', function() {
         var hidden = document.body.classList.toggle('chrome-hidden');
+        if (hidden) window.scrollTo(0, 0);
         collapseBtn.setAttribute('aria-pressed', String(hidden));
         collapseBtn.blur();
       });

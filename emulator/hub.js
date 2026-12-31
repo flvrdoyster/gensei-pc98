@@ -132,7 +132,47 @@
       [].forEach.call(footer.querySelectorAll('a'), function (a) { a.tabIndex = -1; });
     }
     hideFooterLinks();
-    new MutationObserver(hideFooterLinks).observe(document.body, { childList: true, subtree: true });
+
+    var install = track.querySelector('.hub-install');
+    var installBtn = install.querySelector('button');
+    var installHint = install.querySelector('p');
+
+    function syncInstall() {
+      var row = document.getElementById('install-row');
+      install.hidden = true;
+      var hidden = !row || row.hidden || row.getBoundingClientRect().bottom + window.scrollY <= window.innerHeight;
+      install.hidden = hidden;
+      place(cur, true);
+      var hint = document.getElementById('install-hint');
+      var open = !hidden && !!hint && !hint.hidden;
+      installHint.hidden = !open;
+      installHint.textContent = open ? hint.textContent : '';
+      installBtn.setAttribute('aria-expanded', String(open));
+    }
+    installBtn.addEventListener('click', function () {
+      var link = document.getElementById('install-link');
+      if (link) link.click();
+    });
+    window.addEventListener('resize', syncInstall);
+
+    new MutationObserver(function () { hideFooterLinks(); watchInstall(); }).observe(document.body, { childList: true, subtree: true });
+
+    var watched = null;
+    var rowView = new IntersectionObserver(function (entries) {
+      install.classList.toggle('away', entries[entries.length - 1].isIntersecting);
+    });
+    function watchInstall() {
+      var footer = document.getElementById('footer');
+      if (!footer || footer === watched) return;
+      watched = footer;
+      new MutationObserver(syncInstall).observe(footer, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      rowView.disconnect();
+      install.classList.remove('away');
+      var row = document.getElementById('install-row');
+      if (row) rowView.observe(row);
+      syncInstall();
+    }
+    watchInstall();
   }
 
   if (document.readyState === 'loading') {
