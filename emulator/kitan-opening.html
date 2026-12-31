@@ -75,6 +75,7 @@
   <script src="icons.js"></script>
   <script src="audio.js"></script>
   <script src="gamepad.js"></script>
+  <script src="screen-size.js"></script>
   <script src="debug.js"></script>
   <script src="feedback.js"></script>
   <script src="play-time.js"></script>
@@ -116,23 +117,7 @@
       btnDisk.setAttribute('aria-expanded', String(!diskPanel.classList.contains('hidden')));
     });
 
-    document.getElementById('btn-fullscreen').addEventListener('click', async () => {
-      const wrap = document.getElementById('canvas-wrap');
-      await (wrap.requestFullscreen || wrap.webkitRequestFullscreen).call(wrap);
-      // 전체화면 중 짧은 ESC는 에뮬레이터로 전달하고, 길게 눌러야 해제(Keyboard Lock, Chrome/Edge).
-      if (navigator.keyboard && navigator.keyboard.lock) {
-        try { await navigator.keyboard.lock(['Escape']); } catch (e) {}
-      }
-    });
-    document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) {
-        navigator.keyboard.unlock();
-      }
-    });
-    // 전체화면 중 ESC를 누를 때마다(짧게 눌러 페이지로 전달된 경우) 안내 토스트
-    document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && document.fullscreenElement) showToast(MSG.FULLSCREEN_ESC);
-    });
+    ScreenSize.init({ onFullscreenEsc: () => showToast(MSG.FULLSCREEN_ESC) });
 
     document.getElementById('btn-start').addEventListener('click', function() {
       overlay.classList.add('hidden');

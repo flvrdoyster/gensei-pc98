@@ -452,6 +452,13 @@ button {
 .hub-notice a:visited { color: var(--text-2); }
 .hub-notice a:hover { color: var(--text); }
 
+/* Fit window */
+html:has(body.fit-window) { overflow: hidden; }
+body.fit-window .top-bar { width: var(--fit-w); }
+body.fit-window .disk-panel { position: absolute; top: 60px; z-index: 20; width: var(--fit-w); }
+body.fit-window canvas { width: var(--fit-w); height: var(--fit-h); }
+body.fit-window #footer { display: none; }
+
 /* Fullscreen */
 #canvas-wrap:fullscreen,
 #canvas-wrap:-webkit-full-screen {
